@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>ov_serial_runner</name><version>1.0.0</version>
+  <description>Feeds a ROS 2 bag to the unmodified OpenVINS estimator, one message at a time, in order.</description>
+  <maintainer email="student@example.com">student</maintainer><license>GPL-3.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend><depend>rosbag2_cpp</depend><depend>sensor_msgs</depend><depend>ov_msckf</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>
