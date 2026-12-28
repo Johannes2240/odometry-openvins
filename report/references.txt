@@ -1,0 +1,9 @@
+ov|P. Geneva, K. Eckenhoff, W. Lee, Y. Yang, and G. Huang, &ldquo;OpenVINS: A research platform for visual-inertial estimation,&rdquo; in <i>Proc. IEEE Int. Conf. Robotics and Automation (ICRA)</i>, 2020, pp. 4666&ndash;4672. Code: github.com/rpng/open_vins.
+vf|T. Qin, J. Pan, S. Cao, and S. Shen, &ldquo;A general optimization-based framework for local odometry estimation with multiple sensors,&rdquo; arXiv:1901.03638, 2019.
+vo|D. Scaramuzza and F. Fraundorfer, &ldquo;Visual odometry [Tutorial],&rdquo; <i>IEEE Robotics &amp; Automation Magazine</i>, vol. 18, no. 4, pp. 80&ndash;92, 2011.
+loam|J. Zhang and S. Singh, &ldquo;LOAM: Lidar odometry and mapping in real-time,&rdquo; in <i>Proc. Robotics: Science and Systems (RSS)</i>, 2014.
+kiss|I. Vizzo, T. Guadagnino, B. Mersch, L. Wiesmann, J. Behley, and C. Stachniss, &ldquo;KISS-ICP: In defense of point-to-point ICP &ndash; Simple, accurate, and robust registration if done the right way,&rdquo; <i>IEEE Robotics and Automation Letters</i>, vol. 8, no. 2, pp. 1029&ndash;1036, 2023.
+fl|W. Xu, Y. Cai, D. He, J. Lin, and F. Zhang, &ldquo;FAST-LIO2: Fast direct LiDAR-inertial odometry,&rdquo; <i>IEEE Transactions on Robotics</i>, vol. 38, no. 4, pp. 2053&ndash;2073, 2022.
+deg|J. Zhang, M. Kaess, and S. Singh, &ldquo;On degeneracy of optimization-based state estimation problems,&rdquo; in <i>Proc. IEEE Int. Conf. Robotics and Automation (ICRA)</i>, 2016, pp. 809&ndash;816.
+euroc|M. Burri <i>et al.</i>, &ldquo;The EuRoC micro aerial vehicle datasets,&rdquo; <i>Int. J. Robotics Research</i>, vol. 35, no. 10, pp. 1157&ndash;1163, 2016.
+evo|M. Grupp, &ldquo;evo: Python package for the evaluation of odometry and SLAM,&rdquo; 2017. github.com/MichaelGrupp/evo.

@@ -1,0 +1,61 @@
+<h1>4 Experimental setup</h1>
+<p>I ran the released ROS 2 code of OpenVINS {{c:ov}} on EuRoC V1_01_easy {{c:euroc}}. Both papers report results for this sequence, so it allows a direct comparison. I used the stereo + IMU configuration.</p>
+<p class="cap"><b>Table 3.</b> Setup.</p>
+<table><tr><th style="width:24%">Item</th><th>Value</th></tr>
+<tr><td>Hardware</td><td>Intel Core i7-13650HX (14 cores, 20 threads); 24 GB memory, of which 12 GB is available to WSL2; NVIDIA RTX 4060 Laptop GPU (not used by OpenVINS)</td></tr>
+<tr><td>Software</td><td>Ubuntu 22.04.5 in WSL2 on Windows 11, ROS 2 Humble, GCC 11.4, OpenCV 4.5.4, Ceres 2.0.0, evo 1.38.0 {{c:evo}}</td></tr>
+<tr><td>Code</td><td>github.com/rpng/open_vins, commit <code>6948812</code> (30 November 2025), release build</td></tr>
+<tr><td>Data</td><td>V1_01_easy: stereo images at 20 Hz, IMU at 200 Hz, 144 s. Converted from ROS 1 to ROS 2 format</td></tr>
+<tr><td>Ground truth</td><td>The corrected file supplied with OpenVINS. Its authors recalculated it because the original orientation was wrong {{c:ov}}</td></tr>
+<tr><td>Estimator settings</td><td>Released <code>euroc_mav</code> configuration, no value changed: 200 features, at most 50 SLAM features, window of 11 poses</td></tr>
+<tr><td>Other parameters changed</td><td>Logging only: <code>save_total_state</code>, <code>filepath_est</code>, <code>filepath_std</code>, <code>record_timing_information</code>, <code>record_timing_filepath</code>. For RViz also <code>path_gt</code>, to draw the ground truth</td></tr></table>
+
+<h2>4.1 Runs</h2>
+<p>The estimator was run in four ways. The first two received the bag in real time over ROS 2:</p>
+<ul style="margin:0 0 8pt;padding-left:16pt"><li><b>Released node:</b> the unmodified ROS 2 node, ten runs in two groups of five parallel runs. Three further runs were made one at a time, to check that running in parallel did not cause the result.</li>
+<li><b>Longer IMU queue:</b> the same node with one change, an IMU subscription that is reliable and holds 2000 messages instead of 5 (five runs).</li>
+<li><b>Serial reader:</b> a small program that passes every message to the unmodified estimator in order, without ROS communication (seven runs, starting 0 to 3 s into the recording).</li>
+<li><b>Settings of 2020:</b> the serial reader with the EuRoC settings that the authors published in February and June 2020, around the time of the paper (seven runs each).</li></ul>
+<p>Each trajectory was compared with the ground truth over the same 139 s and 58 m of flight. ATE and RPE are root-mean-square values computed with evo. For the main results the trajectories were aligned with a rigid transformation without scale. The OpenVINS documentation instead aligns position and yaw only, so this variant was also computed for the comparison in Section 6.</p>
+
+<h2>4.2 Problems and fixes</h2>
+<table class="prob"><tr><th style="width:30%">Symptom</th><th style="width:37%">Diagnosis</th><th>Fix</th></tr>
+<tr><td>1. Build of <code>ov_init</code> failed: no rule to make <code>libunwind.so</code></td><td>Ceres was unpacked in the home folder, but the CMake file of glog contains the system path</td><td>Path changed to the local copy</td></tr>
+<tr><td>2. WSL stopped responding during the build</td><td>Single files needed up to 2.7 GB of memory, with 10 compiler jobs on 12 GB</td><td>Build limited to 3 jobs</td></tr>
+<tr><td>3. <code>ros2 bag play</code> failed with &ldquo;bad conversion&rdquo;</td><td>The converter writes newer bag metadata than Humble can read</td><td>Metadata rewritten in the older format</td></tr>
+<tr><td>4. In RViz the estimate and the ground truth lay in different places</td><td>OpenVINS starts in its own coordinate frame, and the node draws the ground truth unaligned</td><td>A copy of the ground truth, rotated and shifted to that frame, is used for display only</td></tr>
+<tr><td>5. Repeated runs of the released node gave different errors, and one of ten diverged to 823 m</td><td>IMU messages are lost, 12&ndash;19% in the runs where this was measured (Section 5.3)</td><td>Longer IMU queue. The results of the released node are still reported</td></tr>
+<tr><td>6. All five runs of an earlier group diverged (423&ndash;1956 m)</td><td>RViz and a download were running at the same time and updates became slower, which probably increased the message loss</td><td>Group reported here but not used in Table 4. It was repeated with nothing else running</td></tr></table>
+
+<h1>5 Results</h1>
+<h2>5.1 Trajectory in RViz</h2>
+<figure><img src="../part3_odometry/results/rviz.png" style="width:78%"><figcaption><b>Fig. 1.</b> RViz at the end of V1_01_easy, with the longer IMU queue. Green: OpenVINS estimate. White: ground truth. Bottom left: tracked features in both cameras.</figcaption></figure>
+<h2>5.2 Error against ground truth</h2>
+<p class="cap"><b>Table 4.</b> Error on V1_01_easy. Mean &plusmn; standard deviation; for the released node the median of ten runs, with the range of the nine runs that did not diverge.</p>
+<table><tr><th>Version</th><th>Runs</th><th>ATE (cm)</th><th>ATE (&deg;)</th><th>RPE 1 m (cm)</th><th>RPE 8 m (cm)</th><th>RPE 8 m (&deg;)</th></tr>{{T2}}</table>
+<p class="note">* The tenth run diverged, with an ATE of 823 m. It is included in the median.</p>
+<figure><img src="../part3_odometry/results/fig_part3_trajectory.png"><figcaption><b>Fig. 2.</b> Estimated trajectory and ground truth from above, and position error over time. For the released node, a run with a middle ATE is shown (fifth lowest of ten).</figcaption></figure>
+<p>The released node followed the flight in nine of ten runs, with an ATE between {{LMIN}} and {{LMAX}} cm. The three runs made one at a time gave {{SOLO}} cm, so the parallel runs were not the cause of the larger errors. With the longer queue the ATE was {{Q}} cm in all five runs, and the estimated trajectories were identical.</p>
+<h2>5.3 Cause of the variation</h2>
+<p>The source code contains two weaknesses. First, the IMU subscription keeps only 5 messages, or 25 ms of data, and does not ask for lost messages again. While an update runs, the image callback waits for the same lock and can block the IMU callback, so messages are dropped. Second, the update runs in a separate thread that refers to a local variable which may no longer exist. To separate the two, I built four copies of the node that also log gaps in the IMU data, and ran them side by side in five rounds.</p>
+<p class="cap"><b>Table 5.</b> Effect of each fix, five runs per version. The bag contains 29 120 IMU messages.</p>
+<table><tr><th>Node</th><th>IMU messages lost</th><th>ATE, range (cm)</th></tr>{{T3}}</table>
+<p>Only the queue matters for the error. Lost IMU messages leave gaps in the motion between two images, which the filter must bridge by interpolation. The thread problem had no measurable effect on accuracy. The remaining 10 lost messages occurred in the first 0.1 s of the recording, before the vehicle moved.</p>
+
+<h1>6 Discussion</h1>
+<h2>6.1 Comparison with the paper</h2>
+<p class="cap"><b>Table 6.</b> My results and the published values for V1_01_easy, stereo + IMU. My values use position and yaw alignment here, so they differ slightly from Table 4.</p>
+<table><tr><th>Source</th><th>System</th><th>ATE (cm)</th><th>ATE (&deg;)</th></tr>
+<tr class="d"><td>OpenVINS paper {{c:ov}}, Table II, mean of 10 runs</td><td>OpenVINS</td><td>6.1</td><td>0.856</td></tr>{{T4}}
+<tr><td>OpenVINS paper {{c:ov}}, Table II</td><td>VINS-Fusion</td><td>5.4</td><td>1.073</td></tr>
+<tr><td>VINS-Fusion paper {{c:vf}}, Table I</td><td>VINS-Fusion</td><td>10</td><td>not reported</td></tr></table>
+<p><b>The position error of the released ROS 2 node is higher than in the paper.</b> Its median ATE is {{LR}} times the published value, although its orientation error is slightly lower. The higher position error is explained by the lost IMU messages: when the queue is lengthened, the ATE falls below the published value. The message loss cannot have affected the paper: the repository contained only a ROS 1 version when the paper was written, and in February 2020 that version used a queue of 9999 messages (commit <code>4e0bd81</code>). The short queue exists only in the ROS 2 version.</p>
+<p><b>Without message loss, my error is lower than in the paper,</b> by about 1.6 cm and 0.2&deg;. I checked three possible reasons:</p>
+<ul style="margin:0 0 8pt;padding-left:16pt"><li><b>Settings: not the reason.</b> The 2020 settings differ from the current ones, for example in the number of features, the detection grid and the limit on features per update. With the current code they gave {{FEB}} and {{JUN}} cm, still below 6.1 cm.</li>
+<li><b>Alignment: not the reason.</b> Position and yaw alignment changed the ATE by about 0.1 cm compared with rigid alignment. The paper does not state its alignment in the text, so I assume the method in the OpenVINS documentation.</li>
+<li><b>Code version: the most likely reason, but not tested.</b> My version is more than five years newer than the paper. I did not run the 2020 code, because it requires ROS 1. A different OpenCV version may also change the tracked features.</li></ul>
+<p>The remaining difference should not be overinterpreted. The paper gives only a mean and no spread, and my own serial runs varied from 3.8 to 5.4 cm when only the start time changed.</p>
+<p><b>Published values also depend on the evaluation.</b> VINS-Fusion has an error of 10 cm in its own paper but 5.4 cm in the OpenVINS paper, on the same sequence and with the same sensors. The OpenVINS authors used a corrected ground truth and their own evaluation, and possibly another version or configuration. Values from two papers should therefore not be compared directly. Within the OpenVINS paper, where both systems were evaluated in the same way, VINS-Fusion has a slightly lower position error on this sequence and OpenVINS a lower orientation error.</p>
+<p><b>Relative error.</b> The OpenVINS paper reports RPE only over all EuRoC sequences together, with 6.9 cm and 0.685&deg; over 8 m. My serial values of {{R8}} cm and {{R8D}}&deg; are slightly lower. This is plausible, because V1_01 is one of the easy sequences, but it is not a like-for-like comparison.</p>
+<p><b>Limitations.</b> Only one sequence was tested, on one laptop and inside WSL2. How many messages the released node loses depends on the speed and load of the computer, so its error will differ on other machines.</p>
+
