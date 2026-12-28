@@ -1,0 +1,28 @@
+# Diagnostic copies of the released OpenVINS live node (see make_variants.sh):
+#   live_base  = released behaviour          live_queue = IMU queue of 2000 messages, reliable
+#   live_copy  = update thread owns its copy live_both  = both changes
+# All four also log gaps in the received IMU data. OpenVINS itself is not modified.
+cmake_minimum_required(VERSION 3.8)
+project(ov_live_variants)
+set(CMAKE_CXX_STANDARD 17)
+add_definitions(-DROS_AVAILABLE=2)
+find_package(ament_cmake REQUIRED)
+foreach(p rclcpp rosbag2_cpp sensor_msgs geometry_msgs nav_msgs std_msgs tf2_ros tf2_geometry_msgs cv_bridge image_transport ov_core ov_init ov_msckf)
+  find_package(${p} REQUIRED)
+  list(APPEND DEPS ${p})
+endforeach()
+find_package(Eigen3 REQUIRED)
+find_package(OpenCV REQUIRED)
+find_package(Boost REQUIRED COMPONENTS system filesystem thread date_time)
+find_package(Ceres REQUIRED)
+foreach(v base queue copy both)
+  add_executable(live_${v} ${GEN}/run_subscribe_msckf.cpp ${GEN}/ROS2Visualizer.cpp)
+  target_include_directories(live_${v} PRIVATE ${OV}/src ${EIGEN3_INCLUDE_DIR} ${Boost_INCLUDE_DIRS} ${CERES_INCLUDE_DIRS})
+  ament_target_dependencies(live_${v} ${DEPS})
+  target_link_libraries(live_${v} ${OpenCV_LIBRARIES} ${Boost_LIBRARIES} ${CERES_LIBRARIES})
+  install(TARGETS live_${v} DESTINATION lib/${PROJECT_NAME})
+endforeach()
+target_compile_definitions(live_queue PRIVATE FIX_QUEUE)
+target_compile_definitions(live_copy PRIVATE FIX_COPY)
+target_compile_definitions(live_both PRIVATE FIX_QUEUE FIX_COPY)
+ament_package()
